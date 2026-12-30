@@ -100,6 +100,35 @@ The optional argument would take the first value every time, so its
 default would never be used. Click raises a `TypeError` when it parses
 such a command. Use an option instead.
 
+The reason is ambiguity. With an optional argument followed by a
+required variadic, the first value on the command line could belong to
+either parameter, and no rule Click picked would match what the user
+meant. That is why the error message says the parsing is ambiguous.
+
+An optional argument before an *optional* variadic argument is
+accepted, but the first value still goes to the optional argument, and
+the variadic only receives the values after it:
+
+```{eval-rst}
+.. click:example::
+
+    @click.command()
+    @click.argument('src', required=False)
+    @click.argument('dsts', nargs=-1)
+    def move(src: str | None, dsts: tuple[str, ...]):
+        """Move file SRC to all DSTS."""
+        click.echo(f"{src!r} -> {dsts!r}")
+
+.. click:run::
+
+    invoke(move, args=['foo.txt'])
+    invoke(move, args=['foo.txt', 'a.txt', 'b.txt'])
+```
+
+A single value therefore always goes to `src`, even when it was meant
+for the variadic. Use that combination sparingly, and prefer an option
+when the value is really optional.
+
 ## Argument Escape Sequences
 
 If you want to process arguments that look like options, like a file
